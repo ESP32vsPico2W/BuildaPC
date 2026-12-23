@@ -1,0 +1,383 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build a PC 3D</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    background: #080c14;
+    color: white;
+    font-family: Arial, sans-serif;
+}
+
+header {
+    padding: 18px;
+    background: #111827;
+    border-bottom: 2px solid cyan;
+}
+
+h1 {
+    margin: 0;
+    color: cyan;
+}
+
+#scene {
+    height: 55vh;
+    touch-action: none;
+}
+
+#parts {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    padding: 15px;
+}
+
+button {
+    background: #1e293b;
+    color: white;
+    border: 1px solid #475569;
+    padding: 13px;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #334155;
+}
+
+button:disabled {
+    color: #4ade80;
+    border-color: #4ade80;
+}
+
+#power {
+    background: #15803d;
+}
+
+#reset {
+    background: #991b1b;
+}
+
+#status {
+    text-align: center;
+    padding: 12px;
+    color: cyan;
+}
+
+#progress {
+    color: #94a3b8;
+    font-size: 14px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>BUILD A PC 3D</h1>
+    <div id="progress">Installed: 0 / 6</div>
+</header>
+
+<div id="scene"></div>
+
+<div id="status">Install the motherboard first.</div>
+
+<div id="parts">
+    <button onclick="install('motherboard', this)">Motherboard</button>
+    <button onclick="install('cpu', this)">CPU</button>
+    <button onclick="install('ram', this)">RAM</button>
+    <button onclick="install('gpu', this)">GPU</button>
+    <button onclick="install('ssd', this)">SSD</button>
+    <button onclick="install('psu', this)">Power Supply</button>
+    <button id="power" onclick="power()">⏻ POWER</button>
+    <button id="reset" onclick="location.reload()">RESET</button>
+</div>
+
+<script type="importmap">
+{
+    "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }
+}
+</script>
+
+<script type="module">
+
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const container = document.getElementById('scene');
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x080c14);
+
+const camera = new THREE.PerspectiveCamera(
+    45,
+    container.clientWidth / container.clientHeight,
+    0.1,
+    100
+);
+
+camera.position.set(6, 4, 9);
+
+const renderer = new THREE.WebGLRenderer({
+    antialias: true
+});
+
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(container.clientWidth, container.clientHeight);
+container.appendChild(renderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.minDistance = 4;
+controls.maxDistance = 18;
+
+scene.add(new THREE.AmbientLight(0xffffff, 1.5));
+
+const light = new THREE.DirectionalLight(0xffffff, 3);
+light.position.set(5, 8, 6);
+scene.add(light);
+
+const pc = new THREE.Group();
+scene.add(pc);
+
+const installed = new Set();
+const fans = [];
+const rgb = [];
+
+let running = false;
+
+function box(w, h, d, x, y, z, color, parent = pc) {
+    const mesh = new THREE.Mesh(
+        new THREE.BoxGeometry(w, h, d),
+        new THREE.MeshStandardMaterial({
+            color: color,
+            roughness: 0.45,
+            metalness: 0.3
+        })
+    );
+
+    mesh.position.set(x, y, z);
+    parent.add(mesh);
+    return mesh;
+}
+
+// PC CASE
+
+box(3.5, 0.15, 2, 0, -2.2, 0, 0x333333);
+box(3.5, 0.15, 2, 0, 2.2, 0, 0x333333);
+box(3.5, 4.4, 0.12, 0, 0, -1, 0x222222);
+box(0.15, 4.4, 2, -1.75, 0, 0, 0x222222);
+
+for (const x of [-1.75, 1.75]) {
+    for (const z of [-1, 1]) {
+        box(0.12, 4.4, 0.12, x, 0, z, 0x555555);
+    }
+}
+
+// CASE FANS
+
+function makeFan(x, y, z, size) {
+    const fan = new THREE.Group();
+    fan.position.set(x, y, z);
+    pc.add(fan);
+
+    const ring = new THREE.Mesh(
+        new THREE.TorusGeometry(size, 0.045, 12, 48),
+        new THREE.MeshStandardMaterial({
+            color: 0x555555,
+            emissive: 0x000000
+        })
+    );
+
+    fan.add(ring);
+    rgb.push(ring);
+
+    const rotor = new THREE.Group();
+    fan.add(rotor);
+
+    for (let i = 0; i < 7; i++) {
+        const angle = i * Math.PI * 2 / 7;
+
+        const blade = box(
+            size * 0.25,
+            size * 0.75,
+            0.06,
+            Math.sin(angle) * size * 0.42,
+            Math.cos(angle) * size * 0.42,
+            0,
+            0x555555,
+            rotor
+        );
+
+        blade.rotation.z = -angle + 0.3;
+    }
+
+    fans.push(rotor);
+}
+
+makeFan(1.1, 1.35, -0.75, 0.43);
+makeFan(1.1, 0.25, -0.75, 0.43);
+makeFan(1.1, -0.85, -0.75, 0.43);
+
+// COMPONENTS
+
+window.install = function(part, button) {
+
+    if (installed.has(part)) return;
+
+    if (
+        ['cpu', 'ram', 'gpu', 'ssd'].includes(part)
+        && !installed.has('motherboard')
+    ) {
+        status('Install the motherboard first!');
+        return;
+    }
+
+    switch (part) {
+
+        case 'motherboard':
+            box(2.15, 3, 0.12, -0.5, 0.35, -0.8, 0x164e35);
+
+            box(0.7, 0.7, 0.05, -0.7, 0.95, -0.7, 0x888888);
+
+            for (let i = 0; i < 4; i++) {
+                box(0.07, 1.15, 0.08,
+                    0.1 + i * 0.12, 0.95, -0.7, 0x222222);
+            }
+
+            box(1.5, 0.08, 0.08,
+                -0.5, -0.35, -0.7, 0x222222);
+            break;
+
+        case 'cpu':
+            box(0.62, 0.62, 0.12,
+                -0.7, 0.95, -0.62, 0xc0c0c0);
+
+            box(0.75, 0.75, 0.3,
+                -0.7, 0.95, -0.4, 0x555555);
+
+            makeFan(-0.7, 0.95, -0.18, 0.32);
+            break;
+
+        case 'ram':
+            for (let i = 0; i < 2; i++) {
+                box(0.12, 1.1, 0.25,
+                    0.15 + i * 0.24, 0.95, -0.53, 0x222222);
+
+                const strip = box(
+                    0.1, 1.05, 0.06,
+                    0.15 + i * 0.24, 0.95, -0.37, 0xffffff
+                );
+
+                rgb.push(strip);
+            }
+            break;
+
+        case 'gpu':
+            box(2.5, 0.48, 0.65,
+                -0.25, -0.4, -0.2, 0x252525);
+
+            makeFan(-0.85, -0.4, 0.16, 0.19);
+            makeFan(-0.2, -0.4, 0.16, 0.19);
+            makeFan(0.45, -0.4, 0.16, 0.19);
+            break;
+
+        case 'ssd':
+            box(0.8, 0.3, 0.12,
+                -0.8, -0.95, -0.62, 0x2563eb);
+            break;
+
+        case 'psu':
+            box(1.5, 0.65, 1.5,
+                -0.8, -1.75, 0, 0x252525);
+            break;
+    }
+
+    installed.add(part);
+    button.disabled = true;
+    button.textContent += ' ✓';
+
+    document.getElementById('progress').textContent =
+        'Installed: ' + installed.size + ' / 6';
+
+    status(
+        installed.size === 6
+        ? 'PC complete! Press POWER.'
+        : part.toUpperCase() + ' installed!'
+    );
+};
+
+function status(message) {
+    document.getElementById('status').textContent = message;
+}
+
+// POWER BUTTON
+
+window.power = function() {
+
+    if (installed.size !== 6) {
+        status('ERROR: Missing components!');
+        return;
+    }
+
+    running = !running;
+
+    status(running ? 'PC RUNNING!' : 'PC OFF');
+
+    for (const item of rgb) {
+        item.material.emissive.setHex(
+            running ? 0x00ffff : 0x000000
+        );
+    }
+};
+
+// ANIMATION
+
+function animate() {
+    requestAnimationFrame(animate);
+
+    if (running) {
+        for (const fan of fans) {
+            fan.rotation.z += 0.2;
+        }
+
+        for (let i = 0; i < rgb.length; i++) {
+            rgb[i].material.emissive.setHSL(
+                (Date.now() * 0.0002 + i * 0.15) % 1,
+                1,
+                0.5
+            );
+        }
+    }
+
+    controls.update();
+    renderer.render(scene, camera);
+}
+
+animate();
+
+window.addEventListener('resize', () => {
+    camera.aspect =
+        container.clientWidth / container.clientHeight;
+
+    camera.updateProjectionMatrix();
+
+    renderer.setSize(
+        container.clientWidth,
+        container.clientHeight
+    );
+});
+
+</script>
+</body>
+</html>

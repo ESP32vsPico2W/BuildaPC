@@ -4,379 +4,1160 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Build a PC 3D</title>
+<title>Build a PC Tycoon</title>
 
 <style>
 * { box-sizing: border-box; }
 
 body {
     margin: 0;
-    background: #080c14;
-    color: white;
+    overflow: hidden;
     font-family: Arial, sans-serif;
-}
-
-header {
-    padding: 18px;
-    background: #111827;
-    border-bottom: 2px solid cyan;
-}
-
-h1 {
-    margin: 0;
-    color: cyan;
-}
-
-#scene {
-    height: 55vh;
+    background: skyblue;
+    color: white;
     touch-action: none;
 }
 
-#parts {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 8px;
-    padding: 15px;
+canvas { display: block; }
+
+.panel {
+    background: #111827ee;
+    padding: 16px;
+    border-radius: 12px;
+    border: 2px solid #475569;
 }
+
+#hud {
+    position: fixed;
+    top: 10px;
+    left: 10px;
+    z-index: 5;
+    pointer-events: none;
+}
+
+#money {
+    font-size: 30px;
+    color: #4ade80;
+    font-weight: bold;
+}
+
+#income { color: #4ade80; }
 
 button {
-    background: #1e293b;
+    background: #2563eb;
     color: white;
-    border: 1px solid #475569;
-    padding: 13px;
-    border-radius: 8px;
-    cursor: pointer;
-}
-
-button:hover {
-    background: #334155;
-}
-
-button:disabled {
-    color: #4ade80;
-    border-color: #4ade80;
-}
-
-#power {
-    background: #15803d;
-}
-
-#reset {
-    background: #991b1b;
-}
-
-#status {
-    text-align: center;
     padding: 12px;
-    color: cyan;
+    border: 0;
+    border-radius: 8px;
+    font-weight: bold;
+    cursor: pointer;
+    margin: 4px;
+    touch-action: none;
 }
 
-#progress {
-    color: #94a3b8;
-    font-size: 14px;
+button:active { background: #1d4ed8; }
+
+#menu {
+    position: fixed;
+    inset: 0;
+    background: #111827ee;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 50;
+}
+
+#menuBox {
+    width: min(360px, 90vw);
+    text-align: center;
+}
+
+input {
+    width: 100%;
+    padding: 14px;
+    border: 0;
+    border-radius: 8px;
+    font-size: 18px;
+}
+
+#menu button { width: 95%; }
+
+#shop, #inventory {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: min(380px, 92vw);
+    max-height: 85vh;
+    overflow: auto;
+    touch-action: pan-y;
+    z-index: 20;
+    display: none;
+}
+
+.item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid #475569;
+    padding: 5px;
+}
+
+#toolbar {
+    position: fixed;
+    top: 10px;
+    right: 10px;
+    z-index: 5;
+}
+
+#message {
+    position: fixed;
+    bottom: 15px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #111827dd;
+    padding: 12px;
+    border-radius: 8px;
+    text-align: center;
+    max-width: 90vw;
+    width: max-content;
+    pointer-events: none;
+}
+
+#mobile {
+    display: none;
+    position: fixed;
+    bottom: 70px;
+    left: 10px;
+    z-index: 10;
+    text-align: center;
+}
+
+#mobile button {
+    width: 50px;
+    height: 50px;
+    font-size: 20px;
+    background: #334155dd;
+}
+
+#actions {
+    display: none;
+    position: fixed;
+    bottom: 70px;
+    right: 10px;
+    z-index: 10;
+}
+
+@media (pointer: coarse) {
+    #mobile, #actions { display: block; }
+    #hud { font-size: 12px; }
+    #money { font-size: 24px; }
 }
 </style>
 </head>
 
 <body>
 
-<header>
-    <h1>BUILD A PC 3D</h1>
-    <div id="progress">Installed: 0 / 6</div>
-</header>
-
-<div id="scene"></div>
-
-<div id="status">Install the motherboard first.</div>
-
-<div id="parts">
-    <button onclick="install('motherboard', this)">Motherboard</button>
-    <button onclick="install('cpu', this)">CPU</button>
-    <button onclick="install('ram', this)">RAM</button>
-    <button onclick="install('gpu', this)">GPU</button>
-    <button onclick="install('ssd', this)">SSD</button>
-    <button onclick="install('psu', this)">Power Supply</button>
-    <button id="power" onclick="power()">⏻ POWER</button>
-    <button id="reset" onclick="location.reload()">RESET</button>
+<div id="menu">
+    <div id="menuBox" class="panel">
+        <h1>🖥️ BUILD A PC</h1>
+        <h2>TYCOON V3</h2>
+        <input id="nameInput"
+               maxlength="20"
+               placeholder="Your player name">
+        <button onclick="startGame()">▶ PLAY</button>
+    </div>
 </div>
 
-<script type="importmap">
-{
-    "imports": {
-        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
-    }
-}
-</script>
+<div id="hud" class="panel">
+    <b id="playerName">Player</b>
+    <div id="money">$500</div>
+    <div id="income">+$0 / sec</div>
+    <div id="pcCount">PCs: 0</div>
+    <div id="landLevel">Land: Level 1</div>
+</div>
+
+<div id="toolbar">
+    <button onclick="toggleInventory()">🎒 Inventory</button>
+    <button onclick="resetGame()">RESET</button>
+</div>
+
+<div id="shop" class="panel">
+    <h2>🛒 COMPONENT SHOP</h2>
+    <div id="shopItems"></div>
+    <button onclick="buyKit()">BUY ALL — $380</button>
+    <button onclick="closePanels()">CLOSE</button>
+</div>
+
+<div id="inventory" class="panel">
+    <h2>🎒 INVENTORY</h2>
+    <div id="inventoryItems"></div>
+    <button onclick="prepareBuild()">🔧 BUILD PC</button>
+    <button onclick="closePanels()">CLOSE</button>
+</div>
+
+<div id="message">
+    WASD • Drag camera • E to interact
+</div>
+
+<div id="mobile">
+    <button data-key="w">▲</button><br>
+    <button data-key="a">◀</button>
+    <button data-key="s">▼</button>
+    <button data-key="d">▶</button>
+</div>
+
+<div id="actions">
+    <button onclick="jump()">JUMP</button><br>
+    <button onclick="interact()">USE / E</button>
+</div>
 
 <script type="module">
 
-import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import * as THREE from
+"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js";
 
-const container = document.getElementById('scene');
+// COMPONENTS
+
+const parts = [
+    {id:"case", name:"PC Case", price:40},
+    {id:"motherboard", name:"Motherboard", price:60},
+    {id:"cpu", name:"Processor", price:80},
+    {id:"ram", name:"RAM", price:30},
+    {id:"gpu", name:"Graphics Card", price:100},
+    {id:"ssd", name:"SSD", price:30},
+    {id:"psu", name:"Power Supply", price:40}
+];
+
+const SAVE_KEY = "buildapc_v3";
+
+let saved = {};
+
+try {
+    saved = JSON.parse(
+        localStorage.getItem(SAVE_KEY) || "{}"
+    );
+} catch {}
+
+let money = saved.money ?? 500;
+let username = saved.username || "";
+let land = saved.land || 1;
+let inventory = saved.inventory || {};
+let computers = [];
+let building = false;
+let started = false;
+
+for(const part of parts) {
+    inventory[part.id] ??= 0;
+}
+
+const $ = id => document.getElementById(id);
+
+$("nameInput").value = username;
+
+// 3D ENGINE
+
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x080c14);
+scene.background = new THREE.Color(0x87ceeb);
+scene.fog = new THREE.Fog(0x87ceeb,65,150);
 
 const camera = new THREE.PerspectiveCamera(
-    45,
-    container.clientWidth / container.clientHeight,
-    0.1,
-    100
+    65, innerWidth / innerHeight, 0.1, 200
 );
-
-camera.position.set(6, 4, 9);
 
 const renderer = new THREE.WebGLRenderer({
     antialias: true
 });
 
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-renderer.setSize(container.clientWidth, container.clientHeight);
-container.appendChild(renderer.domElement);
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+document.body.appendChild(renderer.domElement);
 
-const controls = new OrbitControls(camera, renderer.domElement);
-controls.enableDamping = true;
-controls.minDistance = 4;
-controls.maxDistance = 18;
+scene.add(new THREE.HemisphereLight(
+    0xffffff,0x64748b,2
+));
 
-scene.add(new THREE.AmbientLight(0xffffff, 1.5));
+const sun = new THREE.DirectionalLight(0xffffff,2);
+sun.position.set(15,30,10);
+scene.add(sun);
 
-const light = new THREE.DirectionalLight(0xffffff, 3);
-light.position.set(5, 8, 6);
-scene.add(light);
-
-const pc = new THREE.Group();
-scene.add(pc);
-
-const installed = new Set();
-const fans = [];
-const rgb = [];
-
-let running = false;
-
-function box(w, h, d, x, y, z, color, parent = pc) {
+function box(w,h,d,x,y,z,color,parent=scene) {
     const mesh = new THREE.Mesh(
-        new THREE.BoxGeometry(w, h, d),
-        new THREE.MeshStandardMaterial({
-            color: color,
-            roughness: 0.45,
-            metalness: 0.3
-        })
+        new THREE.BoxGeometry(w,h,d),
+        new THREE.MeshStandardMaterial({color})
     );
 
-    mesh.position.set(x, y, z);
+    mesh.position.set(x,y,z);
     parent.add(mesh);
+
     return mesh;
 }
 
-// PC CASE
+function label(text,x,y,z,width=5) {
+    const canvas = document.createElement("canvas");
+    canvas.width = 512;
+    canvas.height = 128;
 
-box(3.5, 0.15, 2, 0, -2.2, 0, 0x333333);
-box(3.5, 0.15, 2, 0, 2.2, 0, 0x333333);
-box(3.5, 4.4, 0.12, 0, 0, -1, 0x222222);
-box(0.15, 4.4, 2, -1.75, 0, 0, 0x222222);
+    const ctx = canvas.getContext("2d");
 
-for (const x of [-1.75, 1.75]) {
-    for (const z of [-1, 1]) {
-        box(0.12, 4.4, 0.12, x, 0, z, 0x555555);
-    }
-}
+    ctx.fillStyle = "#111827";
+    ctx.fillRect(0,0,512,128);
 
-// CASE FANS
+    ctx.fillStyle = "white";
+    ctx.font = "bold 42px Arial";
+    ctx.textAlign = "center";
+    ctx.fillText(text,256,80,480);
 
-function makeFan(x, y, z, size) {
-    const fan = new THREE.Group();
-    fan.position.set(x, y, z);
-    pc.add(fan);
-
-    const ring = new THREE.Mesh(
-        new THREE.TorusGeometry(size, 0.045, 12, 48),
-        new THREE.MeshStandardMaterial({
-            color: 0x555555,
-            emissive: 0x000000
+    const sprite = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+            map:new THREE.CanvasTexture(canvas)
         })
     );
 
-    fan.add(ring);
-    rgb.push(ring);
+    sprite.position.set(x,y,z);
+    sprite.scale.set(width,width/4,1);
+    scene.add(sprite);
 
-    const rotor = new THREE.Group();
-    fan.add(rotor);
-
-    for (let i = 0; i < 7; i++) {
-        const angle = i * Math.PI * 2 / 7;
-
-        const blade = box(
-            size * 0.25,
-            size * 0.75,
-            0.06,
-            Math.sin(angle) * size * 0.42,
-            Math.cos(angle) * size * 0.42,
-            0,
-            0x555555,
-            rotor
-        );
-
-        blade.rotation.z = -angle + 0.3;
-    }
-
-    fans.push(rotor);
+    return sprite;
 }
 
-makeFan(1.1, 1.35, -0.75, 0.43);
-makeFan(1.1, 0.25, -0.75, 0.43);
-makeFan(1.1, -0.85, -0.75, 0.43);
+// WORLD
 
-// COMPONENTS
+box(150,0.2,150,0,-0.25,0,0x65a30d);
 
-window.install = function(part, button) {
+box(12,0.2,35,0,-0.1,-20,0x64748b);
 
-    if (installed.has(part)) return;
+const landGroup = new THREE.Group();
+scene.add(landGroup);
 
-    if (
-        ['cpu', 'ram', 'gpu', 'ssd'].includes(part)
-        && !installed.has('motherboard')
-    ) {
-        status('Install the motherboard first!');
-        return;
+function landSize() {
+    return 12+(land-1)*6;
+}
+
+function createLand() {
+    for(const child of [...landGroup.children]) {
+        landGroup.remove(child);
+        child.geometry?.dispose();
+        child.material?.dispose();
     }
 
-    switch (part) {
+    const size = landSize();
 
-        case 'motherboard':
-            box(2.15, 3, 0.12, -0.5, 0.35, -0.8, 0x164e35);
+    box(size*2,0.2,size*2,
+        0,-0.05,0,0x94a3b8,landGroup);
 
-            box(0.7, 0.7, 0.05, -0.7, 0.95, -0.7, 0x888888);
-
-            for (let i = 0; i < 4; i++) {
-                box(0.07, 1.15, 0.08,
-                    0.1 + i * 0.12, 0.95, -0.7, 0x222222);
-            }
-
-            box(1.5, 0.08, 0.08,
-                -0.5, -0.35, -0.7, 0x222222);
-            break;
-
-        case 'cpu':
-            box(0.62, 0.62, 0.12,
-                -0.7, 0.95, -0.62, 0xc0c0c0);
-
-            box(0.75, 0.75, 0.3,
-                -0.7, 0.95, -0.4, 0x555555);
-
-            makeFan(-0.7, 0.95, -0.18, 0.32);
-            break;
-
-        case 'ram':
-            for (let i = 0; i < 2; i++) {
-                box(0.12, 1.1, 0.25,
-                    0.15 + i * 0.24, 0.95, -0.53, 0x222222);
-
-                const strip = box(
-                    0.1, 1.05, 0.06,
-                    0.15 + i * 0.24, 0.95, -0.37, 0xffffff
-                );
-
-                rgb.push(strip);
-            }
-            break;
-
-        case 'gpu':
-            box(2.5, 0.48, 0.65,
-                -0.25, -0.4, -0.2, 0x252525);
-
-            makeFan(-0.85, -0.4, 0.16, 0.19);
-            makeFan(-0.2, -0.4, 0.16, 0.19);
-            makeFan(0.45, -0.4, 0.16, 0.19);
-            break;
-
-        case 'ssd':
-            box(0.8, 0.3, 0.12,
-                -0.8, -0.95, -0.62, 0x2563eb);
-            break;
-
-        case 'psu':
-            box(1.5, 0.65, 1.5,
-                -0.8, -1.75, 0, 0x252525);
-            break;
-    }
-
-    installed.add(part);
-    button.disabled = true;
-    button.textContent += ' ✓';
-
-    document.getElementById('progress').textContent =
-        'Installed: ' + installed.size + ' / 6';
-
-    status(
-        installed.size === 6
-        ? 'PC complete! Press POWER.'
-        : part.toUpperCase() + ' installed!'
+    const grid = new THREE.GridHelper(
+        size*2,size*2,0x475569,0x64748b
     );
-};
 
-function status(message) {
-    document.getElementById('status').textContent = message;
+    grid.position.y = 0.06;
+    landGroup.add(grid);
+
+    box(size*2,0.6,0.3,
+        0,0.3,size,0x334155,landGroup);
+
+    box(0.3,0.6,size*2,
+        -size,0.3,0,0x334155,landGroup);
+
+    box(0.3,0.6,size*2,
+        size,0.3,0,0x334155,landGroup);
 }
 
-// POWER BUTTON
+createLand();
 
-window.power = function() {
+label("YOUR BASE",0,3,10,6);
 
-    if (installed.size !== 6) {
-        status('ERROR: Missing components!');
+// COMPONENT SHOP
+
+const shopX = -8;
+const shopZ = -32;
+
+box(8,0.3,7,shopX,0.15,shopZ,0xe2e8f0);
+
+box(8,4,0.3,
+    shopX,2,shopZ-3.5,0x2563eb);
+
+box(0.3,4,7,
+    shopX-4,2,shopZ,0x2563eb);
+
+box(0.3,4,7,
+    shopX+4,2,shopZ,0x2563eb);
+
+box(8.5,0.4,7.5,
+    shopX,4.2,shopZ,0x1e293b);
+
+box(5,1.1,1,
+    shopX,0.85,shopZ-2,0x78350f);
+
+for(let i=0;i<5;i++) {
+    box(0.6,0.5,0.6,
+        shopX-2+i,1.6,shopZ-2,0x22d3ee);
+}
+
+label("COMPONENT SHOP",shopX,5,shopZ+3,8);
+
+// SHOPKEEPER
+
+box(0.65,0.8,0.4,
+    shopX,1.3,shopZ-2.8,0x22c55e);
+
+box(0.5,0.5,0.5,
+    shopX,1.95,shopZ-2.8,0xffd5a5);
+
+// LAND UPGRADES
+
+const expandX = 8;
+const expandZ = -32;
+
+box(5,0.3,5,
+    expandX,0.15,expandZ,0xfacc15);
+
+box(2,1.4,1,
+    expandX,0.9,expandZ,0x334155);
+
+label("LAND UPGRADES",expandX,3,expandZ,6);
+
+// TREES
+
+for(let i=0;i<16;i++) {
+    const angle = i*Math.PI*2/16;
+    const x = Math.cos(angle)*42;
+    const z = Math.sin(angle)*42;
+
+    box(0.6,3,0.6,x,1.5,z,0x78350f);
+    box(3,3,3,x,4,z,0x15803d);
+}
+
+// PLAYER
+
+const player = new THREE.Group();
+scene.add(player);
+
+box(0.7,0.8,0.45,
+    0,1.2,0,0x2563eb,player);
+
+box(0.5,0.5,0.5,
+    0,1.9,0,0xffd5a5,player);
+
+box(0.52,0.15,0.52,
+    0,2.1,0,0x422006,player);
+
+box(0.08,0.08,0.03,
+    -0.1,1.95,0.26,0x111827,player);
+
+box(0.08,0.08,0.03,
+    0.1,1.95,0.26,0x111827,player);
+
+const legL = box(
+    0.28,0.75,0.32,
+    -0.18,0.4,0,0x1e293b,player
+);
+
+const legR = box(
+    0.28,0.75,0.32,
+    0.18,0.4,0,0x1e293b,player
+);
+
+const armL = box(
+    0.24,0.7,0.25,
+    -0.48,1.2,0,0xffd5a5,player
+);
+
+const armR = box(
+    0.24,0.7,0.25,
+    0.48,1.2,0,0xffd5a5,player
+);
+
+player.position.set(0,0,6);
+
+let nameTag = null;
+
+window.startGame = function() {
+    username = $("nameInput").value.trim()
+        .slice(0,20) || "Player";
+
+    $("menu").style.display = "none";
+
+    started = true;
+
+    if(nameTag) scene.remove(nameTag);
+
+    nameTag = label(username,0,3,0,2.5);
+
+    updateHUD();
+    save();
+
+    message("Welcome, "+username+"!");
+};
+
+// COMPUTER MODELS
+
+const fans = [];
+
+function createPC(x,z) {
+    const group = new THREE.Group();
+    group.position.set(x,0,z);
+    scene.add(group);
+
+    // DESK
+
+    box(1.9,0.12,1.3,
+        0,0.9,0,0x78350f,group);
+
+    for(const a of [-0.8,0.8]) {
+        for(const b of [-0.5,0.5]) {
+            box(0.1,0.9,0.1,
+                a,0.45,b,0x334155,group);
+        }
+    }
+
+    // PC CASE
+
+    box(0.65,1,0.85,
+        0.55,1.45,0,0x111827,group);
+
+    // RGB FANS
+
+    for(let i=0;i<2;i++) {
+        const color = i===0
+            ? 0x22d3ee : 0xa855f7;
+
+        const ring = new THREE.Mesh(
+            new THREE.TorusGeometry(
+                0.18,0.035,12,32
+            ),
+            new THREE.MeshStandardMaterial({
+                color,
+                emissive:color,
+                emissiveIntensity:1
+            })
+        );
+
+        ring.position.set(
+            0.55,1.25+i*0.4,0.44
+        );
+
+        group.add(ring);
+
+        const fan = new THREE.Group();
+
+        fan.position.copy(ring.position);
+        group.add(fan);
+
+        for(let j=0;j<3;j++) {
+            const blade = box(
+                0.06,0.28,0.025,
+                0,0,0,0x64748b,fan
+            );
+
+            blade.rotation.z = j*Math.PI/3;
+        }
+
+        fans.push(fan);
+    }
+
+    // MONITOR
+
+    box(0.95,0.65,0.08,
+        -0.35,1.45,-0.3,0x111827,group);
+
+    const screen = box(
+        0.85,0.55,0.02,
+        -0.35,1.45,-0.25,0x22c55e,group
+    );
+
+    screen.material.emissive.setHex(0x22c55e);
+    screen.material.emissiveIntensity = 0.5;
+
+    box(0.1,0.25,0.1,
+        -0.35,1.05,-0.3,0x111827,group);
+
+    // KEYBOARD
+
+    box(0.65,0.04,0.22,
+        -0.35,0.99,0.3,0x111827,group);
+
+    // MOUSE
+
+    box(0.15,0.06,0.23,
+        0.1,1,0.3,0x111827,group);
+
+    computers.push({x,z});
+}
+
+for(const pc of saved.computers || []) {
+    createPC(pc.x,pc.z);
+}
+
+// SHOP
+
+function renderShop() {
+    $("shopItems").innerHTML =
+        parts.map(p=>`
+            <div class="item">
+                <span>${p.name}</span>
+                <button onclick="buyPart('${p.id}')">
+                    $${p.price}
+                </button>
+            </div>
+        `).join("");
+}
+
+window.buyPart = function(id) {
+    const part = parts.find(p=>p.id===id);
+
+    if(!part || money<part.price) {
+        message("Not enough money!");
         return;
     }
 
-    running = !running;
+    money -= part.price;
+    inventory[id]++;
 
-    status(running ? 'PC RUNNING!' : 'PC OFF');
+    updateHUD();
+    renderInventory();
+    save();
 
-    for (const item of rgb) {
-        item.material.emissive.setHex(
-            running ? 0x00ffff : 0x000000
-        );
+    message(part.name+" purchased!");
+};
+
+window.buyKit = function() {
+    const price = parts.reduce(
+        (sum,p)=>sum+p.price,0
+    );
+
+    if(money<price) {
+        message("Not enough money!");
+        return;
+    }
+
+    money -= price;
+
+    for(const part of parts) {
+        inventory[part.id]++;
+    }
+
+    updateHUD();
+    renderInventory();
+    save();
+
+    message("All components purchased!");
+};
+
+// INVENTORY
+
+function renderInventory() {
+    $("inventoryItems").innerHTML =
+        parts.map(p=>`
+            <div class="item">
+                <span>${p.name}</span>
+                <b>${inventory[p.id]}</b>
+            </div>
+        `).join("");
+}
+
+window.closePanels = function() {
+    $("shop").style.display = "none";
+    $("inventory").style.display = "none";
+};
+
+window.toggleInventory = function() {
+    if(!started) return;
+
+    const open =
+        $("inventory").style.display==="block";
+
+    closePanels();
+    renderInventory();
+
+    if(!open) {
+        $("inventory").style.display = "block";
     }
 };
 
-// ANIMATION
+function hasParts() {
+    return parts.every(p=>inventory[p.id]>0);
+}
+
+window.prepareBuild = function() {
+    if(!hasParts()) {
+        message("You need all 7 components!");
+        return;
+    }
+
+    closePanels();
+
+    building = true;
+
+    message("Choose a location and press E");
+};
+
+// BUILDING
+
+let yaw = 0;
+let pitch = 0.35;
+
+const marker = new THREE.Mesh(
+    new THREE.BoxGeometry(1.9,0.06,1.3),
+    new THREE.MeshBasicMaterial({
+        color:0x22ff88,
+        transparent:true,
+        opacity:0.6
+    })
+);
+
+scene.add(marker);
+marker.visible = false;
+
+function buildPosition() {
+    return {
+        x:Math.round(
+            player.position.x-Math.sin(yaw)*2
+        ),
+        z:Math.round(
+            player.position.z-Math.cos(yaw)*2
+        )
+    };
+}
+
+function validPosition(x,z) {
+    const size = landSize();
+
+    return Math.abs(x)<size-1 &&
+           Math.abs(z)<size-1 &&
+           !computers.some(pc=>
+               Math.abs(pc.x-x)<2 &&
+               Math.abs(pc.z-z)<2
+           );
+}
+
+function placePC() {
+    const {x,z} = buildPosition();
+
+    if(!validPosition(x,z)) {
+        message("Cannot build here!");
+        return;
+    }
+
+    if(!hasParts()) {
+        building = false;
+        return;
+    }
+
+    for(const part of parts) {
+        inventory[part.id]--;
+    }
+
+    createPC(x,z);
+
+    building = false;
+
+    updateHUD();
+    renderInventory();
+    save();
+
+    message("PC built! +$20 per second");
+}
+
+// INTERACTION
+
+function distance(x,z) {
+    return Math.hypot(
+        player.position.x-x,
+        player.position.z-z
+    );
+}
+
+window.interact = function() {
+    if(!started) return;
+
+    if(building) {
+        placePC();
+        return;
+    }
+
+    if(distance(shopX,shopZ)<5) {
+        closePanels();
+        renderShop();
+
+        $("shop").style.display = "block";
+        return;
+    }
+
+    if(distance(expandX,expandZ)<4) {
+        if(land>=4) {
+            message("Maximum land level!");
+            return;
+        }
+
+        const price = land*2000;
+
+        if(money<price) {
+            message("Land upgrade costs $"+price);
+            return;
+        }
+
+        if(confirm("Expand land for $"+price+"?")) {
+            money -= price;
+            land++;
+
+            createLand();
+            updateHUD();
+            save();
+
+            message("Land expanded!");
+        }
+
+        return;
+    }
+
+    message("Go to the shop or open inventory.");
+};
+
+// MONEY
+
+function income() {
+    return computers.length*20;
+}
+
+function updateHUD() {
+    $("playerName").textContent =
+        username || "Player";
+
+    $("money").textContent =
+        "$"+Math.floor(money).toLocaleString();
+
+    $("income").textContent =
+        "+$"+income()+" / sec";
+
+    $("pcCount").textContent =
+        "PCs: "+computers.length;
+
+    $("landLevel").textContent =
+        "Land: Level "+land;
+}
+
+function save() {
+    try {
+        localStorage.setItem(
+            SAVE_KEY,
+            JSON.stringify({
+                username,
+                money,
+                land,
+                inventory,
+                computers
+            })
+        );
+    } catch {}
+}
+
+setInterval(()=>{
+    if(!started) return;
+
+    money += income();
+
+    updateHUD();
+    save();
+
+},1000);
+
+window.resetGame = function() {
+    if(confirm("Delete all game progress?")) {
+        localStorage.removeItem(SAVE_KEY);
+        location.reload();
+    }
+};
+
+// MESSAGES
+
+let messageUntil = 0;
+
+function message(text) {
+    $("message").textContent = text;
+    messageUntil = performance.now()+3000;
+}
+
+// KEYBOARD
+
+const keys = {};
+
+let velocityY = 0;
+let grounded = true;
+
+window.jump = function() {
+    if(started && grounded) {
+        velocityY = 6;
+        grounded = false;
+    }
+};
+
+addEventListener("keydown",e=>{
+    if(!started || e.target.tagName==="INPUT") return;
+
+    keys[e.key.toLowerCase()] = true;
+
+    if(e.code==="Space") {
+        e.preventDefault();
+        jump();
+    }
+
+    if(e.key.toLowerCase()==="e" && !e.repeat) {
+        interact();
+    }
+
+    if(e.key.toLowerCase()==="i" && !e.repeat) {
+        toggleInventory();
+    }
+
+    if(e.key==="Escape") {
+        closePanels();
+        building = false;
+    }
+});
+
+addEventListener("keyup",e=>{
+    keys[e.key.toLowerCase()] = false;
+});
+
+addEventListener("blur",()=>{
+    for(const key in keys) {
+        keys[key] = false;
+    }
+});
+
+// CAMERA
+
+let drag = null;
+
+renderer.domElement.addEventListener(
+    "pointerdown",e=>{
+        if(!started) return;
+
+        drag = {
+            id:e.pointerId,
+            x:e.clientX,
+            y:e.clientY
+        };
+
+        renderer.domElement.setPointerCapture(
+            e.pointerId
+        );
+    }
+);
+
+renderer.domElement.addEventListener(
+    "pointermove",e=>{
+        if(!drag || drag.id!==e.pointerId) return;
+
+        yaw -= (e.clientX-drag.x)*0.008;
+        pitch += (e.clientY-drag.y)*0.005;
+
+        pitch = THREE.MathUtils.clamp(
+            pitch,0.1,1.1
+        );
+
+        drag.x = e.clientX;
+        drag.y = e.clientY;
+    }
+);
+
+function endDrag(e) {
+    if(drag?.id===e.pointerId) {
+        drag = null;
+    }
+}
+
+renderer.domElement.addEventListener(
+    "pointerup",endDrag
+);
+
+renderer.domElement.addEventListener(
+    "pointercancel",endDrag
+);
+
+// MOBILE CONTROLS
+
+document.querySelectorAll("[data-key]")
+.forEach(button=>{
+    const key = button.dataset.key;
+
+    button.addEventListener("pointerdown",e=>{
+        e.preventDefault();
+        button.setPointerCapture(e.pointerId);
+        keys[key] = true;
+    });
+
+    button.addEventListener("pointerup",()=>{
+        keys[key] = false;
+    });
+
+    button.addEventListener("pointercancel",()=>{
+        keys[key] = false;
+    });
+
+    button.addEventListener("lostpointercapture",()=>{
+        keys[key] = false;
+    });
+});
+
+// GAME LOOP
+
+const clock = new THREE.Clock();
 
 function animate() {
     requestAnimationFrame(animate);
 
-    if (running) {
-        for (const fan of fans) {
-            fan.rotation.z += 0.2;
-        }
+    const dt = Math.min(clock.getDelta(),0.05);
 
-        for (let i = 0; i < rgb.length; i++) {
-            rgb[i].material.emissive.setHSL(
-                (Date.now() * 0.0002 + i * 0.15) % 1,
-                1,
-                0.5
-            );
-        }
+    const panelOpen =
+        $("shop").style.display==="block" ||
+        $("inventory").style.display==="block";
+
+    let forward = 0;
+    let sideways = 0;
+
+    if(started && !panelOpen) {
+        forward =
+            Number(!!keys.w)-Number(!!keys.s);
+
+        sideways =
+            Number(!!keys.d)-Number(!!keys.a);
     }
 
-    controls.update();
-    renderer.render(scene, camera);
+    let dx =
+        sideways*Math.cos(yaw)-
+        forward*Math.sin(yaw);
+
+    let dz =
+        -sideways*Math.sin(yaw)-
+        forward*Math.cos(yaw);
+
+    const length = Math.hypot(dx,dz);
+
+    if(length>0) {
+        dx /= length;
+        dz /= length;
+
+        player.position.x += dx*6*dt;
+        player.position.z += dz*6*dt;
+
+        player.rotation.y = Math.atan2(dx,dz);
+
+        const swing =
+            Math.sin(performance.now()*0.012)*0.6;
+
+        legL.rotation.x = swing;
+        legR.rotation.x = -swing;
+
+        armL.rotation.x = -swing;
+        armR.rotation.x = swing;
+
+    } else {
+        legL.rotation.x = 0;
+        legR.rotation.x = 0;
+        armL.rotation.x = 0;
+        armR.rotation.x = 0;
+    }
+
+    player.position.x = THREE.MathUtils.clamp(
+        player.position.x,-45,45
+    );
+
+    player.position.z = THREE.MathUtils.clamp(
+        player.position.z,-45,45
+    );
+
+    velocityY -= 18*dt;
+    player.position.y += velocityY*dt;
+
+    if(player.position.y<=0) {
+        player.position.y = 0;
+        velocityY = 0;
+        grounded = true;
+    }
+
+    // THIRD PERSON CAMERA
+
+    camera.position.set(
+        player.position.x+Math.sin(yaw)*6,
+        player.position.y+2+pitch*5,
+        player.position.z+Math.cos(yaw)*6
+    );
+
+    camera.lookAt(
+        player.position.x,
+        player.position.y+1.3,
+        player.position.z
+    );
+
+    // PLAYER NAME
+
+    if(nameTag) {
+        nameTag.position.set(
+            player.position.x,
+            player.position.y+2.7,
+            player.position.z
+        );
+    }
+
+    // BUILD MARKER
+
+    marker.visible = building;
+
+    if(building) {
+        const {x,z} = buildPosition();
+
+        marker.position.set(x,0.1,z);
+
+        marker.material.color.setHex(
+            validPosition(x,z)
+                ? 0x22ff88
+                : 0xff2222
+        );
+    }
+
+    // HINTS
+
+    if(started && performance.now()>messageUntil) {
+        let hint =
+            "WASD • Drag camera • I = Inventory";
+
+        if(building) {
+            hint = "Press E to build PC";
+
+        } else if(distance(shopX,shopZ)<5) {
+            hint = "Press E to open component shop";
+
+        } else if(distance(expandX,expandZ)<4) {
+            hint = land>=4
+                ? "Maximum land level"
+                : "Press E to expand — $"+land*2000;
+        }
+
+        $("message").textContent = hint;
+    }
+
+    // SPINNING RGB FANS
+
+    for(const fan of fans) {
+        fan.rotation.z += dt*15;
+    }
+
+    renderer.render(scene,camera);
 }
 
-animate();
-
-window.addEventListener('resize', () => {
-    camera.aspect =
-        container.clientWidth / container.clientHeight;
-
+addEventListener("resize",()=>{
+    camera.aspect = innerWidth/innerHeight;
     camera.updateProjectionMatrix();
 
-    renderer.setSize(
-        container.clientWidth,
-        container.clientHeight
-    );
+    renderer.setSize(innerWidth,innerHeight);
 });
+
+renderShop();
+renderInventory();
+updateHUD();
+animate();
 
 </script>
 </body>
